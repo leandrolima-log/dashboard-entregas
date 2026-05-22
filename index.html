@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- saved from url=(0058)file:///C:/Users/leand/Downloads/dashboard_entregas_2.html -->
+<!-- saved from url=(0058)file:///C:/Users/leand/Downloads/dashboard_entregas_3.html -->
 <html lang="pt-BR"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -388,10 +388,8 @@ function render() {
   } else {
     document.getElementById('upd').textContent='Dashboard: '+now;
   }
-  document.getElementById('lbl-p1').textContent=DATA.period1.date;
-  document.getElementById('lbl-p2').textContent=DATA.period2.date;
-  document.getElementById('tab-p1').innerHTML='📅 até '+DATA.period1.date;
-  document.getElementById('tab-p2').innerHTML='📅 &gt;'+DATA.period2.date;
+  document.getElementById('tab-p1').textContent='📅 até '+DATA.period1.date;
+  document.getElementById('tab-p2').textContent='📅 >'+DATA.period2.date;
   renderKPIs(); renderProgress(); renderStatus(); renderC(); renderHistory();
 }
 
@@ -414,20 +412,22 @@ function renderKPIs(){
   const total=p.rows.reduce((a,r)=>a+r.qtd,0);
   const ent=p.rows.find(r=>r.status.toLowerCase().includes('entregue'));
   const pctE=total?((ent?.qtd||0)/total*100).toFixed(1):'0.0';
-  // Clients KPIs always from full data
+  // Pendentes e comprando sempre do período selecionado (vem do resumo de status)
+  const pendPeriodo=total-(ent?.qtd||0);
+  const compPeriodo=p.rows.filter(r=>r.status.toLowerCase().includes('compr')).reduce((a,r)=>a+r.qtd,0);
+  // Clientes sempre consolidado (CSV não tem corte por cliente)
   const comPend=DATA.clients.filter(c=>c.nao>0).length;
   const criticos=DATA.clients.filter(c=>c.comp>0||c.nao>20).length;
-  const totNao=DATA.clients.reduce((a,c)=>a+c.nao,0);
-  const totComp=DATA.clients.reduce((a,c)=>a+c.comp,0);
   const pColor=cView==='p1'?'ct':cView==='p2'?'cp':'cb';
+  const periodoLabel=cView==='p1'?'até '+DATA.period1.date:cView==='p2'?'>'+DATA.period2.date:'Geral';
 
   document.getElementById('kpis').innerHTML=`
     <div class="kpi cg fd"><div class="kpi-lbl">Entregue</div><div class="kpi-val">${pctE}%</div><div class="kpi-sub">${(ent?.qtd||0).toLocaleString('pt-BR')} de ${total.toLocaleString('pt-BR')} itens</div></div>
-    <div class="kpi ${pColor} fd"><div class="kpi-lbl">Período</div><div class="kpi-val">${cView==='p1'?'até '+DATA.period1.date:cView==='p2'?'>'+DATA.period2.date:'Geral'}</div><div class="kpi-sub">${total.toLocaleString('pt-BR')} itens no período</div></div>
-    <div class="kpi cy fd"><div class="kpi-lbl">Com Pendência</div><div class="kpi-val">${comPend}</div><div class="kpi-sub">clientes — visão geral</div></div>
-    <div class="kpi cr fd"><div class="kpi-lbl">Não Entregue</div><div class="kpi-val">${totNao.toLocaleString('pt-BR')}</div><div class="kpi-sub">itens — visão geral</div></div>
-    <div class="kpi co fd"><div class="kpi-lbl">Comprando</div><div class="kpi-val">${totComp.toLocaleString('pt-BR')}</div><div class="kpi-sub">itens — visão geral</div></div>
-    <div class="kpi cr fd"><div class="kpi-lbl">Críticos</div><div class="kpi-val">${criticos}</div><div class="kpi-sub">clientes — visão geral</div></div>`;
+    <div class="kpi ${pColor} fd"><div class="kpi-lbl">Período</div><div class="kpi-val">${periodoLabel}</div><div class="kpi-sub">${total.toLocaleString('pt-BR')} itens no período</div></div>
+    <div class="kpi cr fd"><div class="kpi-lbl">Pendentes</div><div class="kpi-val">${pendPeriodo.toLocaleString('pt-BR')}</div><div class="kpi-sub">itens — ${periodoLabel}</div></div>
+    <div class="kpi co fd"><div class="kpi-lbl">Comprando</div><div class="kpi-val">${compPeriodo.toLocaleString('pt-BR')}</div><div class="kpi-sub">itens — ${periodoLabel}</div></div>
+    <div class="kpi cy fd"><div class="kpi-lbl">Com Pendência</div><div class="kpi-val">${comPend}</div><div class="kpi-sub">clientes — consolidado</div></div>
+    <div class="kpi cr fd"><div class="kpi-lbl">Críticos</div><div class="kpi-val">${criticos}</div><div class="kpi-sub">clientes — consolidado</div></div>`;
 }
 
 function renderProgress(){
@@ -452,13 +452,12 @@ function renderProgress(){
 function renderStatus(){
   function buildPanel(period,cls){
     const total=period.rows.reduce((a,r)=>a+r.qtd,0);
-    let h=`<table class="stbl"><thead><tr><th>Status</th><th>Qtd</th><th>Clientes</th><th>%</th></tr></thead><tbody>`;
+    let h=`<table class="stbl"><thead><tr><th>Status</th><th>Qtd</th><th>%</th></tr></thead><tbody>`;
     for(const r of period.rows){
       const c=scfg(r.status),z=r.qtd===0;
       const pp=total?(r.qtd/total*100).toFixed(1):'0.0';
       h+=`<tr><td><span class="sbadge"><span class="sdot" style="background:${c.color}"></span>${r.status}</span></td>
         <td class="${z?'zero':''}">${z?'—':r.qtd.toLocaleString('pt-BR')}</td>
-        <td class="${z?'zero':''}">${z||!r.clientes?'—':r.clientes}</td>
         <td><span class="mbar"><span class="mbar-f" style="width:${pp}%;background:${z?'var(--dim)':c.color}"></span></span><span class="${z?'zero':''}">${pp}%</span></td></tr>`;
     }
     h+=`</tbody><tfoot><tr><td>Total</td><td></td><td></td><td>${total.toLocaleString('pt-BR')} itens</td></tr></tfoot></table>`;
